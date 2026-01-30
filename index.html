@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project IND-TWN: Localization Master Plan (v5.1)</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Style -->
+    <style>
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-spin-slow { animation: spin 3s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- Icons ---
+        const Icon = ({ path, className, size = 20 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{path}</svg>
+        );
+
+        const Icons = {
+            Briefcase: (props) => <Icon {...props} path={<><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>} />,
+            MapPin: (props) => <Icon {...props} path={<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>} />,
+            Activity: (props) => <Icon {...props} path={<><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></>} />,
+            ArrowRight: (props) => <Icon {...props} path={<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>} />,
+            Layers: (props) => <Icon {...props} path={<><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></>} />,
+            Globe: (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></>} />,
+            GitMerge: (props) => <Icon {...props} path={<><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></>} />,
+            Search: (props) => <Icon {...props} path={<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} />,
+            CheckSquare: (props) => <Icon {...props} path={<><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>} />,
+            CheckCircle: (props) => <Icon {...props} path={<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></>} />,
+            Users: (props) => <Icon {...props} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />,
+            FileText: (props) => <Icon {...props} path={<><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></>} />,
+            ChevronDown: (props) => <Icon {...props} path={<><path d="m6 9 6 6 6-6"/></>} />,
+            ChevronUp: (props) => <Icon {...props} path={<><path d="m18 15-6-6-6 6"/></>} />,
+            AlertCircle: (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>} />,
+            Target: (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>} />,
+            ShieldCheck: (props) => <Icon {...props} path={<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>} />
+        };
+
+        const projectMeta = {
+            title: "新產線導入 Localization 總表 (Project IND-TWN)",
+            company: "aimvek",
+            author: "Jasper Jia",
+            version: "v5.1 (All Phases Detailed)",
+            status: "APQP Phase 2 - Execution",
+            targetMarket: "India",
+            origin: "Taiwan (Hsinchu)",
+            methodology: "Nested V-Model (Macro & Micro Levels)"
+        };
+
+        const indiaContext = [
+            { category: "基礎設施", icon: <Icons.Activity className="text-orange-500" />, points: ["電力穩定性：需配置工業級穩壓器 (UPS) 與備用發電機。", "水質處理：需強化過濾，應對硬水 (TDS監控)。", "無塵室：需針對印度高溫 (45°C) 重新計算熱負荷。"] },
+            { category: "地緣與法規", icon: <Icons.Globe className="text-blue-500" />, points: ["BIS 認證：電子設備與馬達需符合 BIS 規範。", "工會關係：需提前溝通輪班制度。", "進口關稅：配合 EPCG 條款規劃拆解。"] },
+            { category: "民族性與文化", icon: <Icons.Users className="text-purple-500" />, points: ["溝通模式：確認 'Yes' 的真實含義。", "節慶考量：避開排燈節 (Diwali) 缺工期。", "階級意識：管理與操作權責需清晰。"] }
+        ];
+
+        const createTask = (id, title, input, output) => ({ id, title, input, output });
+
+        const apqpPhases = [
+            {
+                id: "P1",
+                title: "Phase 1: 計劃與定義",
+                vModelLevel: "User Needs / System Requirements",
+                description: "確定產線產能目標、印度廠區選址評估與可行性分析。",
+                status: "Completed",
+                phaseVModel: { left: {title: "需求定義", desc: "產能目標 / 法規"}, bottom: {title: "現場勘查", desc: "Gap Analysis"}, right: {title: "可行性驗證", desc: "Report Approval"} },
+                wbsItems: [
+                    {
+                        id: "WBS-1.1",
+                        title: "製造基地啟動整備總體計畫 (MSRMP)",
+                        manager: "Facility Dept",
+                        requirement: "產線移植技術規格與預算目標",
+                        verification: "Gap 分析報告與正式報價單",
+                        summaryInput: `1. 台灣廠 Utility 總規格書\n2. 環境監控歷史紀錄\n3. 全線設備 BOM 表`,
+                        summaryOutput: `1. 基礎設施差距分析報告 (Gap Analysis)\n2. 廠務設施改造預算書 (總表)\n3. 在地化設廠可行性報告`,
+                        tasks: [
+                            createTask("1.1.1", "純水系統 (RO+EDI) 規格定義", "1. 純水阻抗需求 (>15 MΩ-cm)\n2. 台灣原水/純水檢測報告", "1. 印度當地原水水質分析報告\n2. 純水系統差異化規格設計書\n3. 水系統消耗品在地化供應清單"),
+                            createTask("1.1.2", "電力負載計算與穩壓/UPS 方案", "1. 設備電壓/相位/功率清單\n2. 敏感設備 (雷射/UV) 電壓容許度", "1. 電力單線圖 (SLD) 建議書\n2. UPS 與穩壓器 (AVR) 容量計算書"),
+                            createTask("1.1.3", "無塵室溫濕度熱負荷計算 (HVAC)", "1. 印度氣象數據 (Max 45°C)\n2. 設備發熱量 (Heat Load)\n3. 無塵等級需求", "1. 空調箱 (MAU/AHU) 規格計算書\n2. FFU 數量配置圖"),
+                            createTask("1.1.4", "進口法規與供應鏈快篩 (Compliance Check)", "1. 全廠材料清單\n2. 關鍵設備海關編碼 (HS Code)", "1. 進口合規性矩陣 (Compliance Matrix)\n2. 進口關稅與非關稅障礙分析報告"),
+                            createTask("1.1.5", "原物料進口管制查核", "1. 原物料 MSDS/TDS (成分表)\n2. CAS No. 化學文摘社編號", "1. 化學品進口許可確認單\n2. 在地替代料搜尋清單 (若列管)"),
+                            createTask("1.1.6", "關稅試算與清關規劃", "1. 設備/模具/備品 一覽表\n2. 預估申報金額 (Invoice Value)", "1. 關稅與稅費預估表 (Landed Cost)\n2. 舊設備 (二手) 進口限制評估"),
+                            createTask("1.1.7", "環安衛排放與廢棄物處理 (EHS & Waste)", "1. 台灣廠環安衛管理\n2. 污染物排放檢測數據", "1. 環安衛設施規劃書 (EHS Plan)\n2. 汙染防治設備預算表"),
+                            createTask("1.1.8", "製程廢水 (COD/BOD) 排放量估算", "1. 清洗機排水量與頻率 (Ref. CP)\n2. 廢液化學需氧量 (COD) 數據", "1. 廢水處理廠 (ETP) 容量規格書\n2. 廢水回收率 (Recycle) 評估"),
+                            createTask("1.1.9", "危險廢棄物 (溶劑/膠材) 暫存區規劃", "1. 危廢產出量 (kg/month)\n2. 廢溶劑閃火點 (Flash Point)", "1. 危廢暫存區設計規範 (防爆/通風)\n2. 合法清運商名單"),
+                            createTask("1.1.10", "排氣洗滌塔 (Scrubber) 容量規格定義", "1. 塗佈/印刷區揮發性氣體 (VOCs) 濃度\n2. 排氣風量需求 (CMM)", "1. 洗滌塔與活性碳塔規格書\n2. 排放口監測計畫"),
+                            createTask("1.1.11", "物流路勘與地基評估 (Logistics & Civil)", "1. 設備外觀尺寸圖 (Footprint)\n2. 設備重量與重心資料", "1. 物流與土建可行性報告\n2. 廠房改造工程規範書"),
+                            createTask("1.1.12", "港口至廠區重型設備路勘 (Route Survey)", "1. 最大木箱尺寸 (LWH)\n2. 單箱最大重量", "1. 物流路勘報告 (含瓶頸點)\n2. 特殊運輸車輛需求單"),
+                            createTask("1.1.13", "廠房地基承重與防震規格評估", "1. 防震等級 (VC Curve)\n2. 設備靜/動荷重數據", "1. 防震基座 (Foundation) 施工圖\n2. 樓板補強建議書"),
+                            createTask("1.1.14", "設備搬入動線與門禁尺寸確認", "1. 設備拆解後最小尺寸\n2. 吊裝半徑需求", "1. 搬入動線模擬圖 (Rigging Plan)\n2. 門禁開孔/卸貨平台改造圖"),
+                            createTask("1.1.15", "IT 基礎設施與數據骨幹 (IT Infrastructure)", "1. 產線 IT 系統架構圖 (台灣)\n2. IATF 16949 資料保存規範\n3. Recipe/SPC 資料庫容量需求\n4. 伺服器熱負荷 (BTU)\n5. 機台連線介面 (RJ45/RS232)\n6. 遠端維護權限設定\n7. IT設備總清單\n8. Barcode/RFID 掃描設備清單", "1. 印度廠 IT 基礎設施建置計畫\n2. 弱電系統預算表\n3. 機房建置規範 (冷氣/FM200/UPS)\n4. 異地備援 (Backup) 策略\n5. 全廠網路佈線圖 (Topology)\n6. 台灣-印度 VPN 連線設定書\n7. 工控 PC 與掃碼槍\n8. 標籤列印機配置建議"),
+                            createTask("1.1.16", "品質實驗室與化學調配室 (QA Lab & Chemical Room)", "1. 量測儀器一覽表\n2. 化學儀器一覽表", "1. 實驗室平面配置圖\n2. 調配室平面配置圖"),
+                            createTask("1.1.17", "精密量測儀器與校正 (Metrology & Calibration)", "1. 儀校管理系統\n2. 黃金樣品 (Golden Sample) 保存規範", "1. 量測儀器校正規劃(本地或母廠)\n2. 儀器校正計畫 (MSA) 與標準件清單"),
+                            createTask("1.1.18", "品質實驗室環境規劃 (QA Lab Environment)", "1. 溫濕度敏感度", "1. 恆濕建置規範"),
+                            createTask("1.1.19", "化學調配室規格 (Chemical Prep Room)", "1. 物料調配與保存SOP\n2. 有機溶劑揮發氣體 (VOCs) 特性", "1. 調配室排氣/防爆系統規格書\n2. 緊急沖淋裝置與防溢堤設計圖"),
+                            createTask("1.1.20", "專案成本與報價 (Costing & Quotation)", "1. 各 WBS 分項預算書\n2. 專案毛利目標 (Margin)\n3. WBS 1.1~1.5 產出的改造預算\n4. 當地工資/物價指數", "1. 正式專案報價單 (Quotation)\n2. 總持有成本 (TCO) 分析報告\n3. 廠務設施改造總預算表\n4. 備用金 (Contingency) 規劃"),
+                            createTask("1.1.21", "總持有成本 (TCO) 模型建立", "1. 台灣生產成本結構 (BOM/Labor/OH)\n2. 印度物流/關稅/能耗成本", "1. 3-5年 TCO 預估表 (台灣 vs 印度)\n2. 投資回收期 (ROI) 試算"),
+                            createTask("1.1.22", "正式報價單 (Quotation) 產出", "1. 設備/模具/技術轉移 價格表\n2. 付款條件 (Payment Terms)", "1. 正式商業報價單 (Commercial Offer)\n2. 專案時程表 (Master Schedule)")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.6",
+                        title: "合約審查與驗收標準對接",
+                        manager: "Legal / PM",
+                        requirement: "合約權利義務釐清",
+                        verification: "合約簽署 (Sign-off)",
+                        summaryInput: `1. 採購合約草案\n2. 技術協議書\n3. 台灣驗收標準`,
+                        summaryOutput: `1. 驗收標準書 (Acceptance Criteria)\n2. 法律風險評估報告\n3. 罰則與保固條款確認單`,
+                        tasks: [
+                            createTask("1.6.1", "跨國設備移轉合約審查", "1. 台灣/總部標準合約範本", "1. 簽署之整廠輸出/移轉合約"),
+                            createTask("1.6.2", "技術授權 (IP) 保護確認", "1. 技術授權範圍\n2. 專利清單", "1. 知識產權授權協議 (IP Agreement)\n2. 保密協議 (NDA)"),
+                            createTask("1.6.3", "印度 BIS 認證評估", "1. 印度强制度量衡與電子設備規範 (CRO/MeitY List)", "1. BIS (Bureau of Indian Standards) 申請計畫")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.7",
+                        title: "移轉技術指標設定 (KPI)",
+                        manager: "PMO / QA",
+                        requirement: "專案成功定義",
+                        verification: "KPI 達成率追蹤",
+                        summaryInput: `1. 台灣產線 Baseline 數據\n2. 客戶品質要求 (CSR)\n3. 財務 ROI 目標`,
+                        summaryOutput: `1. 專案 KPI 定義書\n2. 營運 KPI 定義書\n3. 品質目標`,
+                        tasks: [
+                            createTask("1.7.1", "設定良率 (Yield) 目標", "1. 台灣廠歷史良率數據", "1. 印度廠產線品質目標承諾書"),
+                            createTask("1.7.2", "設定 OEE 目標", "1. 台灣廠 OEE 基準\n2. 工廠制度與OEE評估", "1. 印度廠站別良率指標表\n2. 產線稼動率與循環時間 (CT) 目標書"),
+                            createTask("1.7.3", "設備在地化改造需求定義", "來自1.1.1~1.1.3 (電力/環境/水質)", "1. 設備在地化改造規格書")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.9",
+                        title: "供應鏈在地化評估",
+                        manager: "Sourcing",
+                        requirement: "在地採購可行性",
+                        verification: "供應商評鑑報告",
+                        summaryInput: `1. BOM 表\n2. 印度供應商資料庫\n3. 物流成本分析`,
+                        summaryOutput: `1. 在地供應商評估報告\n2. 自製/外購分析\n3. 關鍵物料在地化清單`,
+                        tasks: [
+                            createTask("1.9.1", "跨國關稅與稅務架構分析 (Duty/GST Structure)", "1. 印度海關 HS Code 稅則清單\n2. 自由貿易協定 (FTA) 優惠條款", "1. 關稅節稅方案建議書"),
+                            createTask("1.9.2", "在地化採購策略與成本核算 (Local Sourcing)", "1. 供應商關係郵件\n2. 國際物流運費與保險費率\n3. 自製或外購分析 (Make vs Buy Analysis)", "1. 單項原物料 Landed Cost 計算表\n2. 印度在地化分項 BOM 表\n3. 產線運作 Landed Cost 總報告\n4. 新產線機台/材料 BOM 表"),
+                            createTask("1.9.3", "印度進口合規與強制認證評估 (Compliance)", "1. 印度 BIS 強制認證產品清單\n2. 設備關鍵零組件規格書\n3. 限制進口品項清單 (Restricted Items)", "1. BIS / WPC 進口合規檢核表\n2. 關鍵設備與物料進口許可證申請計畫")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.10",
+                        title: "產線佈局與製造流程規劃",
+                        manager: "IE / Process",
+                        requirement: "空間與動線最佳化",
+                        verification: "Layout 核准",
+                        summaryInput: `1. 設備清單與尺寸\n2. 廠房建築圖 (CAD)\n3. 人員配置計畫`,
+                        summaryOutput: `1. 產線佈局草案\n2. 製造流程圖\n3. 物流動線規劃`,
+                        tasks: [
+                            createTask("1.10.1", "在地廠房動線與物流規劃", "1. 台灣廠 Layout 圖", "1. 印度廠 Layout 圖\n2. 廠內物流動線模擬圖\n3. 各站點暫存區面積定義表"),
+                            createTask("1.10.2", "在地化設施配置", "1. 印度《工廠法》設施規範\n2. 預估員工總人數與性別比\n3. 輪班制度規劃", "1. 員工福利設施平面配置圖\n2. 給排水需求量計算書\n3. 法規合規性檢查表 (Checklist)"),
+                            createTask("1.10.3", "環境與電力韌性設計", "1. 設備環境規格書 (溫濕度/電壓)\n2. 當地電力品質報告\n3. 印度歷史氣候/淹水數據", "1. 電力系統配置圖 (含 UPS 空間)\n2. HVAC 分區控制圖\n3. 設備基座施工規範"),
+                            createTask("1.10.4", "產線平衡與產能定義", "1. 台灣廠標準工時 (Standard Time)\n2. 印度人員學習曲線係數\n3. 設備理論產能 (Cycle Time)", "1. 產線平衡分析報告\n2. 瓶頸站點改善對策表\n3. 印度廠 UPH 目標設定書")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.11",
+                        title: "關鍵特性識別與 SPC 監控規劃",
+                        manager: "QA / R&D",
+                        requirement: "品質管制重點識別",
+                        verification: "管制計畫 (Control Plan)",
+                        summaryInput: `1. 產品規格書\n2. DFMEA\n3. 歷史品質數據`,
+                        summaryOutput: `1. 關鍵特性清單 (KPC/KCC List)\n2. SPC 監控點規劃草案\n3. 量測儀器配置需求`,
+                        tasks: [
+                            createTask("1.11.1", "識別特殊特性 (SC/CC)", "1. DFMEA\n2. 客戶圖面 (Drawing)\n3. 客戶特殊要求 (CSR)", "1. 特殊特性清單 (SC/CC List)\n2. 特性矩陣圖 (Characteristics Matrix)\n3. 特性符號定義書"),
+                            createTask("1.11.2", "SPC 管制圖與抽樣策略規劃", "1. 特殊特性清單\n2. 製程穩定性歷史數據\n3. IATF SPC 參考手冊", "1. SPC 管制圖選用表\n2. 抽樣計畫書 (Sampling Plan)\n3. 異常反應計畫 (Reaction Plan)"),
+                            createTask("1.11.3", "MSA 量測系統規劃", "1. SPC 管制項目公差 (Tolerance)\n2. 量具規格書\n3. IATF MSA 參考手冊", "1. 量具配置清單 (Gauge List)\n2. MSA 執行計畫表\n3. 數據自動化需求規格書")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.12",
+                        title: "產線移轉總體日程與組織架構",
+                        manager: "PM Office",
+                        requirement: "專案時程與資源可控性",
+                        verification: "專案進度審查",
+                        summaryInput: `1. SOP 目標日期\n2. 印度國定假日表\n3. 專案組織需求`,
+                        summaryOutput: `1. 產線移轉總體日程表\n2. 移轉專案組織圖\n3. 關鍵路徑分析`,
+                        tasks: [
+                            createTask("1.12.1", "產線移轉日程表制定 (Master Schedule)", "1. 客戶要求 SOP 日期\n2. 設備拆裝工時預估\n3. 物流運輸前置期 (Lead Time)\n4. 跨部門人力資源池 (Resource Pool)", "1. 產線移轉總體日程表 (Master Schedule)\n2. 移轉專案組織圖 (Project Org Chart)\n3. 人員簽證與差旅計畫 (Visa & Travel Plan)\n4. 關鍵路徑分析 (Critical Path Analysis)"),
+                            createTask("1.12.2", "移轉小組名單與權責 (Team & R&R)", "1. SOP 目標日期\n2. 各分項任務工期估算\n3. 印度國定假日表", "1. Gantt Chart (甘特圖)\n2. 里程碑清單 (Milestone List)\n3. 趕工計畫 (Crashing Plan - 若需)") 
+                        ]
+                    },
+                    {
+                        id: "WBS-1.13",
+                        title: "產能分析與 Run at Rate 驗證",
+                        manager: "IE Dept",
+                        requirement: "產能與效率目標",
+                        verification: "Run at Rate 報告確認",
+                        summaryInput: `1. 設備規格書 (理論 C/T)\n2. 客戶產能需求 (Volume)`,
+                        summaryOutput: `1. 產能分析報告\n2. Run at Rate 驗收報告`,
+                        tasks: [
+                            createTask("1.13.1", "理論產能分析與瓶頸識別", "1. 設備規格書 (理論 C/T)\n2. 客戶產能需求 (Volume)\n3. 印度人員配置計畫\n4. IATF Run@Rate 程序書", "1. 產能分析報告 (Capacity Analysis Report)\n2. Run at Rate 驗收報告\n3. OEE 監控報表 (初期版)\n4. 產能爬坡計畫 (Ramp-up Plan)"),
+                            createTask("1.13.2", "Run at Rate 與 OEE 驗證計畫", "1. 標準工時 (Standard Time)\n2. 設備動作時間\n3. 寬放係數 (PFD Allowance)", "1. 產能負荷分析表\n2. 瓶頸改善對策\n3. 線平衡率計算書")
+                        ]
+                    },
+                    {
+                        id: "WBS-1.17",
+                        title: "風險識別與評級",
+                        manager: "PMO",
+                        requirement: "風險預防與管控",
+                        verification: "風險管理計畫審查",
+                        summaryInput: `1. 專案範疇\n2. 印度 PESTLE 分析`,
+                        summaryOutput: `1. 風險登錄表\n2. 應變計畫`,
+                        tasks: [
+                            createTask("1.17.1", "風險識別與評級 (Risk Identification)", "1. 風險分類架構 (RBS)\n2. 印度營運環境分析\n3. 專案限制條件", "1. 風險登記表 (Risk Register - Initial)\n2. 高風險項目清單 (Top 10 Risks)"),
+                            createTask("1.17.2", "風險緩解與應變計畫 (Mitigation & Contingency)", "1. 高風險項目清單\n2. 公司保險政策\n3. 備援供應商名單", "1. 風險應對行動計畫 (Action Plan)\n2. 專案保險單 (Insurance Policy)\n3. Phase 2 啟動通知")
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "P2",
+                title: "Phase 2: 產線設計與開發",
+                vModelLevel: "System Design / Sub-system Design",
+                description: "設備在地化改造設計、風險分析 (DFMEA)、硬體規格定案。",
+                status: "In Progress",
+                phaseVModel: { left: {title: "規格定義", desc: "BOM / 基礎設施"}, bottom: {title: "工程設計", desc: "DFMEA / Layout"}, right: {title: "設計驗證", desc: "DVP&R / Spec Freeze"} },
+                wbsItems: [
+                    {
+                        id: "WBS-2.1",
+                        title: "設計失效模式分析 (DFMEA)",
+                        manager: "R&D / PE",
+                        requirement: "失效風險識別",
+                        verification: "設計驗證計畫 (DVP&R)",
+                        summaryInput: `1. 台灣廠歷史失效模式庫\n2. 印度環境條件參數`,
+                        summaryOutput: `1. DFMEA 分析報告\n2. 建議改善措施清單\n3. 設計驗證計畫`,
+                        tasks: [
+                            createTask("2.1.1", "設備硬體失效分析 (Hardware DFMEA)", "1. 設備機構圖/電路圖\n2. 零件規格書", "1. 硬體 DFMEA 表\n2. 結構補強方案\n3. 散熱設計優化建議"),
+                            createTask("2.1.2", "製程邏輯失效分析 (Process DFMEA)", "1. 製程流程圖 (Flow Chart)\n2. 操作邏輯圖\n3. 歷史客訴報告", "1. 製程/系統 DFMEA 表\n2. 防錯邏輯定義書\n3. 軟體修改需求單"),
+                            createTask("2.1.3", "包裝規範在地化設計", "1. 台灣包裝規範\n2. 印度物流棧板標準", "1. 印度版包裝規範書\n2. 堆疊模擬圖 (Stacking Plan)")
+                        ]
+                    },
+                    {
+                        id: "WBS-2.2",
+                        title: "廠房詳細設計與施工圖 (Detailed Design)",
+                        manager: "Facility",
+                        requirement: "施工依據",
+                        verification: "施工圖核准",
+                        summaryInput: "1. 產線佈局草案\n2. MSRMP 需求",
+                        summaryOutput: "1. 建築施工圖\n2. 機電施工圖",
+                        tasks: [
+                            createTask("2.2.1", "無塵室與隔間施工圖繪製", "1. Layout\n2. 無塵等級", "1. 核准之施工圖"),
+                            createTask("2.2.2", "二次配管配電圖設計", "1. 設備需求表 (Utility Matrix)", "1. 二次側施工圖")
+                        ]
+                    },
+                    {
+                        id: "WBS-2.3",
+                        title: "設備規格定案 (Equipment Spec)",
+                        manager: "ME / EE",
+                        requirement: "設備採購依據",
+                        verification: "設備規格書簽核",
+                        summaryInput: "1. 產能分析報告\n2. DFMEA 結果",
+                        summaryOutput: "1. 設備採購規格書\n2. 驗收標準",
+                        tasks: [
+                            createTask("2.3.1", "關鍵設備規格書製作", "1. 製程參數", "1. RFQ 技術文件")
+                        ]
+                    },
+                    {
+                        id: "WBS-2.8",
+                        title: "供應鏈開發與稽核 (Supplier Audit)",
+                        manager: "SQE / Sourcing",
+                        requirement: "供應鏈品質保證",
+                        verification: "稽核報告與風險評級",
+                        summaryInput: `1. 供應商清單 (AVL)\n2. 供應商管制計畫\n3. VDA 6.3 標準`,
+                        summaryOutput: `1. 供應商稽核報告\n2. 缺失改善對策 (CAPA)`,
+                        tasks: [
+                            createTask("2.8.1", "供應商系統稽核 (QMS Audit)", "1. ISO 9001/IATF 16949 證書", "1. 系統稽核報告"),
+                            createTask("2.8.2", "供應商產品稽核 (Product Audit)", "1. 產品規格書\n2. 樣品", "1. 全尺寸量測報告 (FAI)"),
+                            createTask("2.8.3", "供應商製程稽核 (On-site)", "1. 供應商管制計畫 (Control Plan)\n2. VDA 6.3 / MAQMSR 稽核表\n3. 供應商製程流程圖", "1. 供應商稽核報告 (Audit Report)\n2. 缺失改善對策表 (CAPA)\n3. 供應商風險評級 (Risk Level)")
+                        ]
+                    },
+                    {
+                        id: "WBS-2.10",
+                        title: "設備、量具與試驗儀器總表",
+                        manager: "ME / QA",
+                        requirement: "硬體資源完整性",
+                        verification: "規格對齊與採購驗收",
+                        summaryInput: `1. 製造流程圖\n2. 產能規劃書\n3. 管制計畫 (CP)`,
+                        summaryOutput: `1. 生產設備清單\n2. 量具與檢具清單\n3. 試驗設備清單`,
+                        tasks: [
+                            createTask("2.10.1", "生產設備與輔助設備清單", "1. 製造流程圖\n2. Layout\n3. URS", "1. 生產設備總表\n2. 輔助設備清單\n3. 設備採購規格書"),
+                            createTask("2.10.2", "量具與實驗室設備清單", "1. 管制計畫 (CP)\n2. 產品測試規範", "1. 實驗室配置圖\n2. 量具採購清單")
+                        ]
+                    },
+                    {
+                        id: "WBS-2.12",
+                        title: "試驗設備校正計畫",
+                        manager: "QA / Lab",
+                        requirement: "量測準確性",
+                        verification: "校正報告",
+                        summaryInput: "1. 試驗設備清單\n2. ISO 17025 標準",
+                        summaryOutput: "1. 儀器校正計畫\n2. MSA 執行時程",
+                        tasks: [
+                            createTask("2.12.1", "外部校驗廠商評估", "1. 校驗需求", "1. 合格校驗廠商名單")
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "P3",
+                title: "Phase 3: 製程設計與供應鏈",
+                vModelLevel: "Component Design / Implementation",
+                description: "設備安裝 (Hook-up)、CMK/MSA 分析、全面設備維護 (TPM)。",
+                status: "Pending",
+                phaseVModel: { left: {title: "製程/採購", desc: "SOP / 安裝計畫"}, bottom: {title: "實作與製造", desc: "Hook-up / CMK / TPM"}, right: {title: "預驗收", desc: "FAT / 安裝驗收"} },
+                wbsItems: [
+                    {
+                        id: "WBS-3.1",
+                        title: "製程流程圖與 PFMEA",
+                        manager: "Process Eng",
+                        requirement: "製程風險控管",
+                        verification: "PFMEA 報告",
+                        summaryInput: "1. 初始流程圖\n2. DFMEA",
+                        summaryOutput: "1. 凍結版製程流程圖\n2. PFMEA 分析報告",
+                        tasks: [
+                            createTask("3.1.1", "PFMEA 研討會", "1. DFMEA\n2. 流程圖", "1. PFMEA RPN 評分表")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.4",
+                        title: "設備安裝與廠務對接 (Hook-up)",
+                        manager: "Site Manager",
+                        requirement: "安裝精度與合規性",
+                        verification: "安裝驗收 (Installation Buy-off)",
+                        summaryInput: `1. 凍結版 Layout 圖\n2. 設備安裝手冊\n3. 基礎設施施工圖`,
+                        summaryOutput: `1. 最終平面配置圖\n2. 設備安裝驗收報告\n3. Hook-up 檢查表`,
+                        tasks: [
+                            createTask("3.4.1", "設備定位與水平校正", "1. 設備腳位圖 (Footprint)\n2. 廠房基準點 (Datum Line)\n3. 水平公差規範", "1. 設備定位紀錄表\n2. 水平校正報告\n3. 地面標示完工照"),
+                            createTask("3.4.2", "二次側連接與空車測試", "1. 二次側配管圖\n2. 設備電氣圖\n3. 安全測試規範", "1. Hook-up 檢查表\n2. 轉向/相序測試報告\n3. 安全功能驗收單")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.5",
+                        title: "標準作業程序書 (SOP) 製作",
+                        manager: "Process Eng",
+                        requirement: "作業標準化",
+                        verification: "SOP 核准發行",
+                        summaryInput: "1. 台灣 SOP\n2. PFMEA 管制點",
+                        summaryOutput: "1. 印度版 SOP\n2. 站點檢驗規範 (SIP)",
+                        tasks: [
+                            createTask("3.5.1", "SOP 翻譯與在地化", "1. 台灣 SOP", "1. 視覺化 SOP 草案")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.7",
+                        title: "限度樣品與 MSA 分析",
+                        manager: "QA Dept",
+                        requirement: "檢驗標準一致性",
+                        verification: "MSA (GR&R) 與 Kappa 分析",
+                        summaryInput: `1. 檢查基準書 (SIP)\n2. MSA 分析計畫\n3. 限度樣品簽樣\n4. 檢驗員資格認證書`,
+                        summaryOutput: `1. 實體限度樣品 (Limit Sample)\n2. GR&R 報告\n3. Kappa 分析報告`,
+                        tasks: [
+                            createTask("3.7.1", "建立「實體限度樣品 (Limit Sample)」", "1. 台灣 SIP\n2. 缺陷照片庫\n3. 印度檢驗員回饋", "1. 視覺化 SIP\n2. 限度樣品板\n3. 檢驗日報表格式"),
+                            createTask("3.7.2", "量測系統分析執行 (MSA Execution)", "1. 測試樣品 (含已知 NG)\n2. 量具\n3. MSA 分析軟體", "1. GR&R 數據報告\n2. Kappa 分析報告\n3. 人員量測授權書")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.12",
+                        title: "設備能力分析 (CMK)",
+                        manager: "QA / PE",
+                        requirement: "設備製程能力",
+                        verification: "CMK > 1.67",
+                        summaryInput: `1. SIP\n2. 測試樣品`,
+                        summaryOutput: `1. CMK 報告\n2. 設備參數鎖定表`,
+                        tasks: [
+                            createTask("3.12.1", "設備能力指數驗證 (CMK)", "1. 連續生產 50 件樣品", "1. CMK 分析報告\n2. 設備參數鎖定表")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.13",
+                        title: "產能調查與瓶頸分析",
+                        manager: "IE Dept",
+                        requirement: "產能確認",
+                        verification: "產能報告",
+                        summaryInput: "1. 實際 Cycle Time\n2. 設備故障率",
+                        summaryOutput: "1. 實際產能報告\n2. 瓶頸改善計畫",
+                        tasks: [
+                            createTask("3.13.1", "Cycle Time 實測", "1. 碼表\n2. 錄影", "1. 工時量測報告")
+                        ]
+                    },
+                    {
+                        id: "WBS-3.14",
+                        title: "全面設備維護計畫 (TPM)",
+                        manager: "Maintenance",
+                        requirement: "維護體系建立",
+                        verification: "PM 演練與備品稽核",
+                        summaryInput: `1. 設備原廠手冊\n2. 備品清單`,
+                        summaryOutput: `1. 年度維護計畫表\n2. 自主保養基準書\n3. 備品庫存管理表`,
+                        tasks: [
+                            createTask("3.14.1", "自主保養與計畫保養導入 (AM & PM)", "1. 設備結構圖\n2. 維護SOP\n3. 易損件清單", "1. AM/PM 點檢表\n2. 備品安全庫存設定")
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "P4",
+                title: "Phase 4: 產線驗證",
+                vModelLevel: "System Validation",
+                description: "試量產 (Pilot Run)、包裝運輸驗證、管制計畫鎖定 (CP Freeze)。",
+                status: "Pending",
+                phaseVModel: { left: {title: "驗證計畫", desc: "Pre-launch CP"}, bottom: {title: "試產", desc: "Full Run / Aging Test"}, right: {title: "現場驗收", desc: "Pilot Report / CP Freeze"} },
+                wbsItems: [
+                    {
+                        id: "WBS-4.1",
+                        title: "滿載壓力測試 (Full Run)",
+                        manager: "Prod / PE",
+                        requirement: "量產穩定性",
+                        verification: "試量產驗收報告",
+                        summaryInput: `1. 試作管制計畫 (Pre-launch CP)\n2. 檢查基準書 (SIP)\n3. 產能爬坡計畫`,
+                        summaryOutput: `1. 試量產報告書\n2. OEE 分析報告\n3. 量產放行通知`,
+                        tasks: [
+                            createTask("4.1.1", "試量產執行 (Significant Production Run)", "1. 試產工單\n2. 人員配置表\n3. 現場記錄表", "1. 生產日報表\n2. 停機工時紀錄\n3. 不良品統計表"),
+                            createTask("4.1.2", "生產效率與良率驗證 (OEE & Yield)", "1. 生產日報\n2. Cycle Time 實測值\n3. OEE 目標值", "1. OEE 計算表\n2. 良率推移圖\n3. 產能改善計畫")
+                        ]
+                    },
+                    {
+                        id: "WBS-4.2",
+                        title: "MSA 分析報告 (Re-verification)",
+                        manager: "QA Dept",
+                        requirement: "量測系統穩定性",
+                        verification: "MSA 報告",
+                        summaryInput: "1. 量測系統變異\n2. 新進人員名單",
+                        summaryOutput: "1. 最終 MSA 報告\n2. 人員量測資格確認",
+                        tasks: [
+                            createTask("4.2.1", "量測系統再驗證", "1. 量具\n2. 樣品", "1. 更新版 GR&R 報告")
+                        ]
+                    },
+                    {
+                        id: "WBS-4.3",
+                        title: "製程能力研究 (Ppk/Cpk)",
+                        manager: "QA Dept",
+                        requirement: "製程能力確認",
+                        verification: "Ppk > 1.67 / Cpk > 1.33",
+                        summaryInput: "1. 試量產數據 (125件以上)\n2. 管制圖",
+                        summaryOutput: "1. Ppk/Cpk 分析報告\n2. 製程能力改善計畫",
+                        tasks: [
+                            createTask("4.3.1", "製程能力計算", "1. SPC 軟體\n2. 量測數據", "1. 製程能力分析圖表")
+                        ]
+                    },
+                    {
+                        id: "WBS-4.6",
+                        title: "包裝評估與運輸驗證",
+                        manager: "Logistics / QA",
+                        requirement: "物流防護有效性",
+                        verification: "實地運輸測試 (Shipment Test)",
+                        summaryInput: `1. 正式包材與標籤\n2. 試量產成品`,
+                        summaryOutput: `1. 包裝評估報告\n2. 實車運輸測試報告\n3. 拆箱檢查報告`,
+                        tasks: [
+                            createTask("4.6.1", "包材老化測試", "1. 包材規格書 (Spec)\n2. 印度氣候數據\n3. ASTM 測試標準", "1. 老化測試報告 (Aging Report)\n2. 物理強度衰退分析\n3. 建議庫存期定義")
+                        ]
+                    },
+                    {
+                        id: "WBS-4.7",
+                        title: "量產管制計畫鎖定 (Freeze)",
+                        manager: "QA Dept",
+                        requirement: "量產管制標準化",
+                        verification: "動態更新與持續改善",
+                        summaryInput: `1. 試作管制計畫\n2. PFMEA\n3. Ppk 分析報告`,
+                        summaryOutput: `1. 量產管制計畫書 (Production CP)\n2. EPC 退場報告\n3. 異常反應計畫 (OCAP)`,
+                        tasks: [
+                            createTask("4.7.1", "初期流動管理 (EPC) 退場", "1. 試量產回饋\n2. Ppk 報告", "1. EPC 退場報告\n2. 改善後 Ppk 報告\n3. 異常處置履歷")
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "P5",
+                title: "Phase 5: 量產與移交",
+                vModelLevel: "User Acceptance / Maintenance",
+                description: "正式量產 (SOP)、移交賣方、客戶滿意度與初期品質。",
+                status: "Pending",
+                phaseVModel: { left: {title: "量產標準", desc: "維護計畫 / SOP"}, bottom: {title: "正式投產", desc: "ELC / Ramp up"}, right: {title: "移交結案", desc: "FAC / 結案報告"} },
+                wbsItems: [
+                    {
+                        id: "WBS-5.1",
+                        title: "製程穩定性監控",
+                        manager: "PM Office",
+                        requirement: "營運自主性",
+                        verification: "移交稽核 (Handover Audit)",
+                        summaryInput: `1. 最終版 SOP/SIP/CP\n2. 設備維護履歷\n3. 備品庫存清冊`,
+                        summaryOutput: `1. 量產移交簽署書\n2. 技術知識庫\n3. 剩餘問題清單 (Punch List)`,
+                        tasks: [
+                            createTask("5.1.1", "權責移交與資產盤點", "1. 採購資產清冊\n2. 權限設定表\n3. 備品帳冊", "1. 資產移交清冊\n2. 系統權限移轉單\n3. 備品盤點報告"),
+                            createTask("5.1.2", "知識庫建立與人員認證", "1. 維修日誌\n2. 異常報告 (8D)\n3. 培訓教材", "1. 故障排除知識庫\n2. 講師資格認證書\n3. 培訓成效評估表")
+                        ]
+                    },
+                    {
+                        id: "WBS-5.2",
+                        title: "客戶滿意度與初期品質監控",
+                        manager: "Sales / QA",
+                        requirement: "市場品質回應承諾",
+                        verification: "客戶滿意度調查 (CSI)",
+                        summaryInput: `1. 客戶投訴紀錄\n2. RMA\n3. OTD 數據`,
+                        summaryOutput: `1. 客戶滿意度分析報告\n2. 初期市場品質報告\n3. 8D 矯正措施`,
+                        tasks: [
+                            createTask("5.2.1", "初期市場失效分析 (Early Failure Analysis)", "1. RMA 樣品\n2. 檢測設備\n3. 出貨紀錄", "1. 失效分析報告 (FA Report)\n2. 8D 矯正措施報告")
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // --- Components ---
+
+        const StatusBadge = ({ status }) => {
+            const colors = {
+                "Completed": "bg-green-100 text-green-800 border-green-200",
+                "In Progress": "bg-blue-100 text-blue-800 border-blue-200",
+                "Pending": "bg-gray-100 text-gray-800 border-gray-200"
+            };
+            return <span className={`px-2 py-1 rounded-full text-xs font-semibold border ${colors[status] || colors["Pending"]}`}>{status}</span>;
+        };
+
+        const PhaseInternalVModel = ({ phase }) => {
+            const { left, bottom, right } = phase.phaseVModel;
+            return (
+                <div className="bg-gradient-to-br from-slate-50 to-white border border-slate-200 rounded-xl p-5 mb-6 shadow-sm relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 opacity-5"><Icons.GitMerge size={100} /></div>
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                        <h3 className="font-bold text-slate-700 flex items-center gap-2"><Icons.GitMerge className="text-indigo-500" size={20}/>{phase.id} 階段微觀 V-Model</h3>
+                        <span className="text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded border border-indigo-100">Internal Logic</span>
+                    </div>
+                    <div className="relative h-40 flex justify-between items-start text-sm z-10 mx-4 lg:mx-12">
+                        <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
+                            <line x1="15%" y1="30%" x2="50%" y2="85%" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5,5" />
+                            <line x1="50%" y1="85%" x2="85%" y2="30%" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5,5" />
+                        </svg>
+                        <div className="w-1/3 flex flex-col items-center text-center mt-2">
+                            <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center border-2 border-white shadow-md mb-2 relative z-10"><Icons.Search size={18} /></div>
+                            <div className="bg-white/80 backdrop-blur-sm p-2 rounded border border-slate-100 shadow-sm w-full max-w-[180px]"><div className="font-bold text-blue-800 mb-1">{left.title}</div><div className="text-xs text-slate-500">{left.desc}</div></div>
+                            <div className="mt-2 text-[10px] font-mono text-slate-400 bg-slate-100 px-2 rounded-full">INPUT</div>
+                        </div>
+                        <div className="w-1/3 flex flex-col items-center text-center mt-24">
+                            <div className="w-12 h-12 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center border-2 border-white shadow-md mb-2 relative z-10"><Icons.Activity size={20} className="animate-spin-slow" /></div>
+                            <div className="bg-white/80 backdrop-blur-sm p-2 rounded border border-slate-100 shadow-sm w-full max-w-[180px]"><div className="font-bold text-yellow-800 mb-1">{bottom.title}</div><div className="text-xs text-slate-500">{bottom.desc}</div></div>
+                            <div className="mt-2 text-[10px] font-mono text-slate-400 bg-slate-100 px-2 rounded-full">PROCESS</div>
+                        </div>
+                        <div className="w-1/3 flex flex-col items-center text-center mt-2">
+                            <div className="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center border-2 border-white shadow-md mb-2 relative z-10"><Icons.CheckSquare size={18} /></div>
+                            <div className="bg-white/80 backdrop-blur-sm p-2 rounded border border-slate-100 shadow-sm w-full max-w-[180px]"><div className="font-bold text-green-800 mb-1">{right.title}</div><div className="text-xs text-slate-500">{right.desc}</div></div>
+                            <div className="mt-2 text-[10px] font-mono text-slate-400 bg-slate-100 px-2 rounded-full">OUTPUT</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TaskCard = ({ task }) => (
+            <div className="bg-white border-l-4 border-indigo-500 shadow-sm rounded-r-md p-3 mb-2 ml-4">
+                <div className="flex justify-between items-start mb-2">
+                    <h5 className="font-semibold text-sm text-gray-800 flex items-center gap-2"><Icons.FileText size={14} /> {task.title}<span className="text-xs text-gray-400 font-mono">({task.id})</span></h5>
+                </div>
+                <div className="grid grid-cols-2 gap-4 text-xs">
+                    <div className="bg-gray-50 p-2 rounded"><span className="font-bold text-gray-600 block mb-1">↳ 詳細輸入 (Input):</span><span className="text-gray-700 whitespace-pre-wrap leading-relaxed">{task.input}</span></div>
+                    <div className="bg-indigo-50 p-2 rounded"><span className="font-bold text-indigo-600 block mb-1">↳ 詳細輸出 (Output):</span><span className="text-indigo-800 whitespace-pre-wrap leading-relaxed">{task.output}</span></div>
+                </div>
+            </div>
+        );
+
+        const WBSItem = ({ item }) => {
+            const [expanded, setExpanded] = useState(false);
+            return (
+                <div className="mb-4 border border-gray-200 rounded-lg overflow-hidden transition-all duration-300">
+                    <div className={`p-4 cursor-pointer hover:bg-gray-50 transition-colors ${expanded ? 'bg-indigo-50' : ''}`} onClick={() => setExpanded(!expanded)}>
+                        <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <h4 className={`font-bold text-lg ${expanded ? 'text-indigo-800' : 'text-gray-800'}`}>{item.id}: {item.title}</h4>
+                                    <span className="text-xs bg-white border border-gray-300 text-gray-600 px-2 py-0.5 rounded shadow-sm">{item.manager}</span>
+                                </div>
+                                <div className="flex gap-4 mb-3 text-xs">
+                                    <div className="flex items-center gap-1 text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-100">
+                                        <Icons.Target size={14} /> <span className="font-bold">需求:</span> {item.requirement}
+                                    </div>
+                                    <div className="flex items-center gap-1 text-green-700 bg-green-50 px-2 py-1 rounded border border-green-100">
+                                        <Icons.ShieldCheck size={14} /> <span className="font-bold">驗證:</span> {item.verification}
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div className="flex items-start gap-2"><Icons.ArrowRight className="text-gray-400 mt-1 min-w-[16px]" size={16} /><div><span className="font-semibold text-gray-600">總結輸入:</span><p className="text-gray-600 whitespace-pre-wrap leading-relaxed">{item.summaryInput}</p></div></div>
+                                    <div className="flex items-start gap-2"><Icons.CheckCircle className="text-green-500 mt-1 min-w-[16px]" size={16} /><div><span className="font-semibold text-green-700">總結輸出:</span><p className="text-green-700 font-medium whitespace-pre-wrap leading-relaxed">{item.summaryOutput}</p></div></div>
+                                </div>
+                            </div>
+                            <div className="ml-4 text-gray-400 mt-2">{expanded ? <Icons.ChevronUp size={20} /> : <Icons.ChevronDown size={20} />}</div>
+                        </div>
+                    </div>
+                    {expanded && (
+                        <div className="bg-gray-100 p-4 border-t border-gray-200 animate-fadeIn">
+                            <h5 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 ml-4 flex items-center gap-1"><Icons.Layers size={12} /> Task Cards (執行細節)</h5>
+                            {item.tasks.map(task => <TaskCard key={task.id} task={task} />)}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const LocalizationMasterPlan = () => {
+            const [activePhase, setActivePhase] = useState(apqpPhases[0]);
+            const getActiveVModelSection = () => {
+                if (['P1', 'P2'].includes(activePhase.id)) return 'planning'; 
+                if (['P3'].includes(activePhase.id)) return 'implementation'; 
+                if (['P4', 'P5'].includes(activePhase.id)) return 'validation';
+                return 'planning';
+            };
+            const activeVSection = getActiveVModelSection();
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans text-gray-800">
+                    <header className="bg-slate-900 text-white p-6 shadow-lg sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center">
+                            <div>
+                                <div className="flex items-center gap-3 mb-2"><Icons.Briefcase className="text-indigo-400" /><h1 className="text-2xl font-bold">{projectMeta.title}</h1></div>
+                                <div className="flex items-center gap-4 text-sm text-slate-400">
+                                    <span className="flex items-center gap-1"><Icons.MapPin size={14} /> From: {projectMeta.origin}</span>
+                                    <span className="flex items-center gap-1"><Icons.ArrowRight size={14} /></span>
+                                    <span className="flex items-center gap-1"><Icons.MapPin size={14} /> To: {projectMeta.targetMarket}</span>
+                                </div>
+                            </div>
+                            <div className="mt-4 md:mt-0 text-right">
+                                <div className="text-xl font-bold text-indigo-400 tracking-wider mb-1">{projectMeta.company}</div>
+                                <div className="text-sm text-slate-300 mb-2">撰寫人: {projectMeta.author}</div>
+                                <div className="text-xs font-mono text-slate-500">{projectMeta.version}</div>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        <aside className="lg:col-span-1 space-y-6">
+                            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                                <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2"><Icons.Layers size={18} /> 全局 V-Model (Macro)</h3>
+                                <div className="relative p-2 h-44 text-xs text-center font-bold">
+                                    <div className={`absolute left-0 top-0 w-1/2 h-full border-r-4 transform -skew-x-12 origin-bottom-right transition-all duration-300 ${activeVSection === 'planning' ? 'border-blue-500' : 'border-slate-200'}`}></div>
+                                    <div className={`absolute right-0 top-0 w-1/2 h-full border-l-4 transform skew-x-12 origin-bottom-left transition-all duration-300 ${activeVSection === 'validation' ? 'border-green-500' : 'border-slate-200'}`}></div>
+                                    <div className={`absolute top-0 left-0 p-2 rounded-lg w-28 shadow-md transition-all duration-500 ${activeVSection === 'planning' ? 'bg-blue-600 text-white scale-105 z-10' : 'bg-blue-50 text-blue-300 opacity-60'}`}>Phase 1-2<br/>(設計/規劃)</div>
+                                    <div className={`absolute top-0 right-0 p-2 rounded-lg w-28 shadow-md transition-all duration-500 ${activeVSection === 'validation' ? 'bg-green-600 text-white scale-105 z-10' : 'bg-green-50 text-green-300 opacity-60'}`}>Phase 4-5<br/>(驗證/移交)</div>
+                                    <div className={`absolute bottom-0 left-1/2 transform -translate-x-1/2 p-2 rounded-lg w-28 shadow-md transition-all duration-500 ${activeVSection === 'implementation' ? 'bg-yellow-500 text-white scale-105 z-10' : 'bg-yellow-50 text-yellow-600 opacity-60'}`}>Phase 3<br/>(實作/建置)</div>
+                                </div>
+                                <div className="mt-3 p-2 bg-slate-50 rounded text-xs text-slate-600 border border-slate-100">
+                                    {activeVSection === 'planning' && " 將台灣母廠的規格 (Input) 轉化為適應印度當地的產線設計 (Output)。"}
+                                    {activeVSection === 'implementation' && " 進行設備製造、SOP 製作與供應鏈建立，是 V-Model 的轉折點。"}
+                                    {activeVSection === 'validation' && " 依據早期的設計規格 (Input) 進行 IQ/OQ/PQ 驗證與移交 (Output)。"}
+                                </div>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                                <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2"><Icons.Globe size={18} /> 印度在地化關鍵 (Localization)</h3>
+                                <div className="space-y-4">
+                                    {indiaContext.map((ctx, idx) => (
+                                        <div key={idx} className="border-b border-gray-100 pb-2 last:border-0">
+                                            <div className="flex items-center gap-2 font-semibold text-sm mb-1">{ctx.icon} {ctx.category}</div>
+                                            <ul className="list-disc list-inside text-xs text-gray-600 space-y-1">{ctx.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </aside>
+                        <section className="lg:col-span-3 space-y-6">
+                            <div className="flex overflow-x-auto gap-2 pb-2 scrollbar-hide">
+                                {apqpPhases.map((phase) => (
+                                    <button key={phase.id} onClick={() => setActivePhase(phase)} className={`flex-shrink-0 px-4 py-3 rounded-lg border text-left transition-all w-48 ${activePhase.id === phase.id ? 'bg-slate-800 text-white border-slate-800 shadow-md transform scale-105' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'}`}>
+                                        <div className="text-xs font-bold opacity-70 mb-1">{phase.id}</div><div className="text-sm font-semibold truncate">{phase.title.split(":")[1]}</div><div className="mt-2 flex justify-between items-center"><StatusBadge status={phase.status} /></div>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="bg-white p-6 rounded-xl shadow-sm border-l-8 border-indigo-600">
+                                <div className="flex justify-between items-start">
+                                    <div><h2 className="text-2xl font-bold text-gray-800 mb-1">{activePhase.title}</h2><div className="text-sm font-medium text-indigo-600 mb-2">V-Model Level: {activePhase.vModelLevel}</div><p className="text-gray-600">{activePhase.description}</p></div>
+                                </div>
+                            </div>
+                            <PhaseInternalVModel phase={activePhase} />
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between text-sm text-gray-500 px-2">
+                                    <span className="flex items-center gap-2">WBS 結構 (點擊展開查看任務卡 Task Cards)<Icons.AlertCircle size={14} className="text-orange-500" /><span className="text-xs text-orange-500">已完整擴充全階段任務細節 (v5.1)</span></span>
+                                    <span>{activePhase.wbsItems.length} Key Activities</span>
+                                </div>
+                                {activePhase.wbsItems.map((item) => <WBSItem key={item.id} item={item} />)}
+                            </div>
+                        </section>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<LocalizationMasterPlan />);
+    </script>
+</body>
+</html>
